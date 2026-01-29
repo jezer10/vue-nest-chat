@@ -1,0 +1,47 @@
+services:
+  nest:
+    build: .
+    restart: on-failure
+    ports:
+      - "3000"
+    depends_on:
+      db:
+        condition: service_healthy
+    # networks:
+    #   - general_bridge
+    #   - internal
+  db:
+    image: postgres:16
+    container_name: pg_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: $DATABASE_NAME
+      POSTGRES_USER: $DATABASE_USERNAME
+      POSTGRES_PASSWORD: $DATABASE_PASSWORD
+    ports:
+      - 5432:5432
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    # networks:
+    #   - internal
+
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -h localhost -p 5432 -U $$POSTGRES_USER -d $$POSTGRES_DB",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+
+volumes:
+  pg_data:
+
+# networks:
+#   general_bridge:
+#     external: true
+#   internal:
+#     driver: bridge
